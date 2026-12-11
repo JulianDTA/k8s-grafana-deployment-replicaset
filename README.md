@@ -22,19 +22,7 @@ Despliegue de **Grafana** (plataforma de visualización y monitorización) en un
 
 ## 2. Arquitectura
 
-```mermaid
-flowchart LR
-    U[Navegador<br/>localhost:30300] --> S[Service grafana<br/>NodePort 30300 → 3000]
-    subgraph ns[Namespace monitoring]
-        D[Deployment grafana<br/>replicas: 3] -->|crea y gestiona| RS[ReplicaSet grafana-xxxx]
-        RS -->|mantiene 3| P1[Pod grafana]
-        RS --> P2[Pod grafana]
-        RS --> P3[Pod grafana]
-        S -->|app=grafana| P1 & P2 & P3
-        CM[ConfigMaps<br/>datasource + dashboard] -.montados en.-> P1 & P2 & P3
-        SEC[Secret<br/>usuario admin] -.variables de entorno.-> P1 & P2 & P3
-    end
-```
+![Arquitectura](capturas/00-arquitectura.svg)
 
 - **Deployment** `grafana`: declara el estado deseado (3 réplicas, imagen, estrategia `RollingUpdate`).
 - **ReplicaSet**: lo crea el Deployment automáticamente. Su única tarea es que haya *exactamente* N Pods con la etiqueta `app=grafana`.
