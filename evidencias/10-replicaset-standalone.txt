@@ -1,0 +1,30 @@
+﻿### ReplicaSet independiente: mantiene réplicas, pero no actualiza Pods
+PS> kubectl apply -f k8s/extra/replicaset-standalone.yaml
+replicaset.apps/grafana-rs-manual created
+
+PS> kubectl -n monitoring wait --for=condition=Ready pods -l app=grafana-rs-manual --timeout=180s
+pod/grafana-rs-manual-29blh condition met
+pod/grafana-rs-manual-8dw82 condition met
+
+PS> kubectl -n monitoring get rs grafana-rs-manual -o wide
+NAME                DESIRED   CURRENT   READY   AGE   CONTAINERS   IMAGES                   SELECTOR
+grafana-rs-manual   2         2         2       3s    grafana      grafana/grafana:11.3.0   app=grafana-rs-manual
+
+PS> kubectl -n monitoring set image rs/grafana-rs-manual grafana=grafana/grafana:11.4.0
+replicaset.apps/grafana-rs-manual image updated
+
+PS> Start-Sleep 5
+
+
+PS> kubectl -n monitoring get rs grafana-rs-manual -o wide
+NAME                DESIRED   CURRENT   READY   AGE   CONTAINERS   IMAGES                   SELECTOR
+grafana-rs-manual   2         2         2       9s    grafana      grafana/grafana:11.4.0   app=grafana-rs-manual
+
+PS> kubectl -n monitoring get pods -l app=grafana-rs-manual -o 'custom-columns=POD:.metadata.name,IMAGE:.spec.containers[0].image'
+POD                       IMAGE
+grafana-rs-manual-29blh   grafana/grafana:11.3.0
+grafana-rs-manual-8dw82   grafana/grafana:11.3.0
+
+PS> kubectl -n monitoring delete rs grafana-rs-manual
+replicaset.apps "grafana-rs-manual" deleted from monitoring namespace
+

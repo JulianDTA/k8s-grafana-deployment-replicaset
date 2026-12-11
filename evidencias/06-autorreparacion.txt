@@ -1,0 +1,36 @@
+﻿### Auto-reparación: se borra el Pod grafana-85d64ff56b-6pkk5
+PS> kubectl -n monitoring get pods -l app=grafana
+NAME                       READY   STATUS    RESTARTS   AGE
+grafana-85d64ff56b-6pkk5   1/1     Running   0          118s
+grafana-85d64ff56b-s9vn6   1/1     Running   0          118s
+grafana-85d64ff56b-tsk9g   1/1     Running   0          118s
+
+PS> kubectl -n monitoring delete pod $victim --wait=false
+pod "grafana-85d64ff56b-6pkk5" deleted from monitoring namespace
+
+PS> Start-Sleep 3
+
+
+PS> kubectl -n monitoring get pods -l app=grafana
+NAME                       READY   STATUS              RESTARTS   AGE
+grafana-85d64ff56b-6pkk5   0/1     Completed           0          2m1s
+grafana-85d64ff56b-7c2jw   0/1     ContainerCreating   0          3s
+grafana-85d64ff56b-s9vn6   1/1     Running             0          2m1s
+grafana-85d64ff56b-tsk9g   1/1     Running             0          2m1s
+
+PS> kubectl -n monitoring wait --for=condition=Ready pods -l app=grafana --timeout=180s
+
+
+PS> kubectl -n monitoring get pods -l app=grafana
+NAME                       READY   STATUS    RESTARTS   AGE
+grafana-85d64ff56b-7c2jw   1/1     Running   0          3m4s
+grafana-85d64ff56b-s9vn6   1/1     Running   0          5m2s
+grafana-85d64ff56b-tsk9g   1/1     Running   0          5m2s
+
+PS> kubectl -n monitoring get events --field-selector involvedObject.kind=ReplicaSet --sort-by=.lastTimestamp
+LAST SEEN   TYPE     REASON             OBJECT                          MESSAGE
+5m2s        Normal   SuccessfulCreate   replicaset/grafana-85d64ff56b   Created pod: grafana-85d64ff56b-s9vn6
+5m2s        Normal   SuccessfulCreate   replicaset/grafana-85d64ff56b   Created pod: grafana-85d64ff56b-tsk9g
+5m2s        Normal   SuccessfulCreate   replicaset/grafana-85d64ff56b   Created pod: grafana-85d64ff56b-6pkk5
+3m4s        Normal   SuccessfulCreate   replicaset/grafana-85d64ff56b   Created pod: grafana-85d64ff56b-7c2jw
+

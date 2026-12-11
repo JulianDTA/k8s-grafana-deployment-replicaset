@@ -1,0 +1,29 @@
+﻿### Estado final
+PS> kubectl -n monitoring get all -o wide
+NAME                           READY   STATUS        RESTARTS   AGE   IP            NODE                 NOMINATED NODE   READINESS GATES
+pod/grafana-85d64ff56b-fw47g   1/1     Running       0          80s   10.244.2.23   cluster-p2-worker    <none>           <none>
+pod/grafana-85d64ff56b-ndn6p   1/1     Running       0          80s   10.244.1.18   cluster-p2-worker2   <none>           <none>
+pod/grafana-85d64ff56b-wkcxl   1/1     Running       0          33s   10.244.2.24   cluster-p2-worker    <none>           <none>
+pod/grafana-rs-manual-29blh    1/1     Terminating   0          9s    10.244.1.19   cluster-p2-worker2   <none>           <none>
+pod/grafana-rs-manual-8dw82    1/1     Terminating   0          9s    10.244.2.25   cluster-p2-worker    <none>           <none>
+
+NAME              TYPE       CLUSTER-IP     EXTERNAL-IP   PORT(S)        AGE   SELECTOR
+service/grafana   NodePort   10.96.165.15   <none>        80:30300/TCP   10m   app=grafana
+
+NAME                      READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                   SELECTOR
+deployment.apps/grafana   3/3     3            3           10m   grafana      grafana/grafana:11.3.0   app=grafana
+
+NAME                                 DESIRED   CURRENT   READY   AGE    CONTAINERS   IMAGES                   SELECTOR
+replicaset.apps/grafana-85d64ff56b   3         3         3       10m    grafana      grafana/grafana:11.3.0   app=grafana,pod-template-hash=85d64ff56b
+replicaset.apps/grafana-86d5d89cc7   0         0         0       5m5s   grafana      grafana/grafana:11.4.0   app=grafana,pod-template-hash=86d5d89cc7
+
+PS> kubectl -n monitoring get configmap,secret
+NAME                                   DATA   AGE
+configmap/grafana-dashboard-provider   1      10m
+configmap/grafana-dashboards           1      10m
+configmap/grafana-datasources          1      10m
+configmap/kube-root-ca.crt             1      10m
+
+NAME                   TYPE     DATA   AGE
+secret/grafana-admin   Opaque   2      10m
+

@@ -1,0 +1,86 @@
+﻿### Deployment -> ReplicaSet -> Pods
+PS> kubectl -n monitoring get deployment,replicaset,pods -o wide --show-labels
+NAME                      READY   UP-TO-DATE   AVAILABLE   AGE    CONTAINERS   IMAGES                   SELECTOR      LABELS
+deployment.apps/grafana   3/3     3            3           113s   grafana      grafana/grafana:11.3.0   app=grafana   app=grafana
+
+NAME                                 DESIRED   CURRENT   READY   AGE    CONTAINERS   IMAGES                   SELECTOR                                   LABELS
+replicaset.apps/grafana-85d64ff56b   3         3         3       113s   grafana      grafana/grafana:11.3.0   app=grafana,pod-template-hash=85d64ff56b   app=grafana,pod-template-hash=85d64ff56b,tier=frontend
+
+NAME                           READY   STATUS    RESTARTS   AGE    IP            NODE                 NOMINATED NODE   READINESS GATES   LABELS
+pod/grafana-85d64ff56b-6pkk5   1/1     Running   0          113s   10.244.2.17   cluster-p2-worker    <none>           <none>            app=grafana,pod-template-hash=85d64ff56b,tier=frontend
+pod/grafana-85d64ff56b-s9vn6   1/1     Running   0          113s   10.244.1.15   cluster-p2-worker2   <none>           <none>            app=grafana,pod-template-hash=85d64ff56b,tier=frontend
+pod/grafana-85d64ff56b-tsk9g   1/1     Running   0          113s   10.244.2.18   cluster-p2-worker    <none>           <none>            app=grafana,pod-template-hash=85d64ff56b,tier=frontend
+
+PS> kubectl -n monitoring describe deployment grafana
+Name:                   grafana
+Namespace:              monitoring
+CreationTimestamp:      Thu, 10 Dec 2026 15:54:27 -0500
+Labels:                 app=grafana
+Annotations:            deployment.kubernetes.io/revision: 1
+                        kubernetes.io/change-cause: Despliegue inicial grafana 11.3.0
+Selector:               app=grafana
+Replicas:               3 desired | 3 updated | 3 total | 3 available | 0 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  1 max unavailable, 1 max surge
+Pod Template:
+  Labels:  app=grafana
+           tier=frontend
+  Containers:
+   grafana:
+    Image:      grafana/grafana:11.3.0
+    Port:       3000/TCP (http)
+    Host Port:  0/TCP (http)
+    Limits:
+      cpu:     500m
+      memory:  512Mi
+    Requests:
+      cpu:      100m
+      memory:   128Mi
+    Liveness:   http-get http://:http/api/health delay=60s timeout=30s period=10s #success=1 #failure=10
+    Readiness:  http-get http://:http/api/health delay=10s timeout=3s period=5s #success=1 #failure=3
+    Environment:
+      GF_SECURITY_ADMIN_USER:                     <set to the key 'admin-user' in secret 'grafana-admin'>      Optional: false
+      GF_SECURITY_ADMIN_PASSWORD:                 <set to the key 'admin-password' in secret 'grafana-admin'>  Optional: false
+      GF_AUTH_ANONYMOUS_ENABLED:                  true
+      GF_AUTH_ANONYMOUS_ORG_ROLE:                 Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH:  /var/lib/grafana/dashboards/demo-replicaset.json
+      GF_ANALYTICS_REPORTING_ENABLED:             false
+      GF_ANALYTICS_CHECK_FOR_UPDATES:             false
+      POD_NAME:                                    (v1:metadata.name)
+    Mounts:
+      /etc/grafana/provisioning/dashboards from dashboard-provider (rw)
+      /etc/grafana/provisioning/datasources from datasources (rw)
+      /var/lib/grafana from data (rw)
+      /var/lib/grafana/dashboards from dashboards (rw)
+  Volumes:
+   datasources:
+    Type:      ConfigMap (a volume populated by a ConfigMap)
+    Name:      grafana-datasources
+    Optional:  false
+   dashboard-provider:
+    Type:      ConfigMap (a volume populated by a ConfigMap)
+    Name:      grafana-dashboard-provider
+    Optional:  false
+   dashboards:
+    Type:      ConfigMap (a volume populated by a ConfigMap)
+    Name:      grafana-dashboards
+    Optional:  false
+   data:
+    Type:          EmptyDir (a temporary directory that shares a pod's lifetime)
+    Medium:        
+    SizeLimit:     <unset>
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Available      True    MinimumReplicasAvailable
+  Progressing    True    NewReplicaSetAvailable
+OldReplicaSets:  <none>
+NewReplicaSet:   grafana-85d64ff56b (3/3 replicas created)
+Events:
+  Type    Reason             Age   From                   Message
+  ----    ------             ----  ----                   -------
+  Normal  ScalingReplicaSet  114s  deployment-controller  Scaled up replica set grafana-85d64ff56b from 0 to 3
+
