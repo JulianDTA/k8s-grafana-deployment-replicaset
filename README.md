@@ -1,8 +1,8 @@
 # Grafana en Kubernetes con Deployment y ReplicaSet
 
-**Asignatura:** Configuración de cluster (Docker Swarm / Kubernetes) · **Práctica P2** · Tarea individual
-**Autor:** JulianDTA
-**Repositorio:** https://github.com/JulianDTA/k8s-grafana-deployment-replicaset
+- **Asignatura:** Configuración de cluster (Docker Swarm / Kubernetes) · Práctica P2 · Tarea individual
+- **Autor:** JulianDTA
+- **Repositorio:** https://github.com/JulianDTA/k8s-grafana-deployment-replicaset
 
 Despliegue de **Grafana** (plataforma de visualización y monitorización) en un cluster Kubernetes de 3 nodos, aplicando los conceptos de **Deployment** y **ReplicaSet**: réplicas, auto-reparación, escalado, actualización gradual (rolling update) y rollback. La plataforma se expone fuera del cluster con un **Service NodePort**.
 
