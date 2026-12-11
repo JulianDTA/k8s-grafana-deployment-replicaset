@@ -55,6 +55,7 @@ kind-cluster.yaml                 Cluster local de 3 nodos
 scripts/demo.ps1                  Ejecuta toda la demostración y guarda las evidencias
 evidencias/                       Salida de texto de cada paso
 capturas/                         Capturas de pantalla
+Informe-P2-Grafana-Deployment-ReplicaSet.pdf   Este informe en PDF
 ```
 
 ### Puntos clave del Deployment ([k8s/03-deployment.yaml](k8s/03-deployment.yaml))
