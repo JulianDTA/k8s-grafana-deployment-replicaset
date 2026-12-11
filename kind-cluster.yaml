@@ -1,0 +1,14 @@
+# Cluster local de 3 nodos con kind (Kubernetes dentro de Docker).
+# El puerto 30300 del nodo se publica en localhost:30300 del PC para
+# poder abrir el NodePort de Grafana desde el navegador.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: cluster-p2
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30300
+        hostPort: 30300
+        protocol: TCP
+  - role: worker
+  - role: worker

@@ -1,0 +1,78 @@
+﻿### El ReplicaSet pertenece al Deployment y los Pods al ReplicaSet
+PS> kubectl -n monitoring describe replicaset $rs
+Name:           grafana-85d64ff56b
+Namespace:      monitoring
+Selector:       app=grafana,pod-template-hash=85d64ff56b
+Labels:         app=grafana
+                pod-template-hash=85d64ff56b
+                tier=frontend
+Annotations:    deployment.kubernetes.io/desired-replicas: 3
+                deployment.kubernetes.io/max-replicas: 4
+                deployment.kubernetes.io/revision: 1
+                kubernetes.io/change-cause: Despliegue inicial grafana 11.3.0
+Controlled By:  Deployment/grafana
+Replicas:       3 current / 3 desired
+Pods Status:    3 Running / 0 Waiting / 0 Succeeded / 0 Failed
+Pod Template:
+  Labels:  app=grafana
+           pod-template-hash=85d64ff56b
+           tier=frontend
+  Containers:
+   grafana:
+    Image:      grafana/grafana:11.3.0
+    Port:       3000/TCP (http)
+    Host Port:  0/TCP (http)
+    Limits:
+      cpu:     500m
+      memory:  512Mi
+    Requests:
+      cpu:      100m
+      memory:   128Mi
+    Liveness:   http-get http://:http/api/health delay=60s timeout=30s period=10s #success=1 #failure=10
+    Readiness:  http-get http://:http/api/health delay=10s timeout=3s period=5s #success=1 #failure=3
+    Environment:
+      GF_SECURITY_ADMIN_USER:                     <set to the key 'admin-user' in secret 'grafana-admin'>      Optional: false
+      GF_SECURITY_ADMIN_PASSWORD:                 <set to the key 'admin-password' in secret 'grafana-admin'>  Optional: false
+      GF_AUTH_ANONYMOUS_ENABLED:                  true
+      GF_AUTH_ANONYMOUS_ORG_ROLE:                 Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH:  /var/lib/grafana/dashboards/demo-replicaset.json
+      GF_ANALYTICS_REPORTING_ENABLED:             false
+      GF_ANALYTICS_CHECK_FOR_UPDATES:             false
+      POD_NAME:                                    (v1:metadata.name)
+    Mounts:
+      /etc/grafana/provisioning/dashboards from dashboard-provider (rw)
+      /etc/grafana/provisioning/datasources from datasources (rw)
+      /var/lib/grafana from data (rw)
+      /var/lib/grafana/dashboards from dashboards (rw)
+  Volumes:
+   datasources:
+    Type:      ConfigMap (a volume populated by a ConfigMap)
+    Name:      grafana-datasources
+    Optional:  false
+   dashboard-provider:
+    Type:      ConfigMap (a volume populated by a ConfigMap)
+    Name:      grafana-dashboard-provider
+    Optional:  false
+   dashboards:
+    Type:      ConfigMap (a volume populated by a ConfigMap)
+    Name:      grafana-dashboards
+    Optional:  false
+   data:
+    Type:          EmptyDir (a temporary directory that shares a pod's lifetime)
+    Medium:        
+    SizeLimit:     <unset>
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Events:
+  Type    Reason            Age   From                   Message
+  ----    ------            ----  ----                   -------
+  Normal  SuccessfulCreate  114s  replicaset-controller  Created pod: grafana-85d64ff56b-s9vn6
+  Normal  SuccessfulCreate  114s  replicaset-controller  Created pod: grafana-85d64ff56b-tsk9g
+  Normal  SuccessfulCreate  114s  replicaset-controller  Created pod: grafana-85d64ff56b-6pkk5
+
+PS> kubectl -n monitoring get pods -l app=grafana -o 'custom-columns=POD:.metadata.name,OWNER-KIND:.metadata.ownerReferences[0].kind,OWNER:.metadata.ownerReferences[0].name,NODE:.spec.nodeName'
+POD                        OWNER-KIND   OWNER                NODE
+grafana-85d64ff56b-6pkk5   ReplicaSet   grafana-85d64ff56b   cluster-p2-worker
+grafana-85d64ff56b-s9vn6   ReplicaSet   grafana-85d64ff56b   cluster-p2-worker2
+grafana-85d64ff56b-tsk9g   ReplicaSet   grafana-85d64ff56b   cluster-p2-worker
+

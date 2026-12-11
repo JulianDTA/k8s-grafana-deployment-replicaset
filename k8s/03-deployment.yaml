@@ -1,0 +1,96 @@
+# Deployment de Grafana.
+# El Deployment NO crea los Pods directamente: crea un ReplicaSet
+# (grafana-<hash>) y es el ReplicaSet el que mantiene `replicas` Pods vivos.
+# Cada cambio en `spec.template` (p. ej. la imagen) genera un ReplicaSet nuevo
+# y el Deployment pasa los Pods del viejo al nuevo de forma gradual.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: monitoring
+  labels:
+    app: grafana
+  annotations:
+    kubernetes.io/change-cause: "Despliegue inicial grafana 11.3.0"
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5          # cuántos ReplicaSets antiguos se guardan para rollback
+  selector:
+    matchLabels:
+      app: grafana                 # el ReplicaSet "adopta" los Pods con esta etiqueta
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1            # como mucho 1 Pod caído durante una actualización
+      maxSurge: 1                  # como mucho 1 Pod extra durante una actualización
+  template:
+    metadata:
+      labels:
+        app: grafana
+        tier: frontend
+    spec:
+      securityContext:
+        fsGroup: 472               # usuario de la imagen oficial de Grafana
+        runAsUser: 472
+        runAsNonRoot: true
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.3.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              valueFrom:
+                secretKeyRef: { name: grafana-admin, key: admin-user }
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: grafana-admin, key: admin-password }
+            # Acceso anónimo de solo lectura para poder ver el dashboard sin login
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: "true"
+            - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+              value: Viewer
+            - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
+              value: /var/lib/grafana/dashboards/demo-replicaset.json
+            - name: GF_ANALYTICS_REPORTING_ENABLED
+              value: "false"
+            - name: GF_ANALYTICS_CHECK_FOR_UPDATES
+              value: "false"
+            # Nombre del Pod que atiende la petición (útil para ver qué réplica responde)
+            - name: POD_NAME
+              valueFrom:
+                fieldRef: { fieldPath: metadata.name }
+          readinessProbe:          # el Service solo envía tráfico a Pods "Ready"
+            httpGet: { path: /api/health, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:           # si falla, el kubelet reinicia el contenedor
+            httpGet: { path: /api/health, port: http }
+            initialDelaySeconds: 60  # margen para el arranque (migraciones de la BD interna)
+            periodSeconds: 10
+            timeoutSeconds: 30       # valores del chart oficial de Grafana: con 1 s (por defecto)
+            failureThreshold: 10     # se reiniciaban Pods sanos cuando el nodo iba cargado
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 512Mi }
+          volumeMounts:
+            - name: datasources
+              mountPath: /etc/grafana/provisioning/datasources
+            - name: dashboard-provider
+              mountPath: /etc/grafana/provisioning/dashboards
+            - name: dashboards
+              mountPath: /var/lib/grafana/dashboards
+            - name: data
+              mountPath: /var/lib/grafana
+      volumes:
+        - name: datasources
+          configMap: { name: grafana-datasources }
+        - name: dashboard-provider
+          configMap: { name: grafana-dashboard-provider }
+        - name: dashboards
+          configMap: { name: grafana-dashboards }
+        - name: data
+          emptyDir: {}             # cada réplica es desechable (stateless)

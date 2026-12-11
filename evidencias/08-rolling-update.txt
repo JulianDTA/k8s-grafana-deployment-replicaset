@@ -1,0 +1,117 @@
+﻿### Rolling update a grafana 11.4.0 (nuevo ReplicaSet)
+PS> kubectl -n monitoring set image deployment/grafana grafana=grafana/grafana:11.4.0
+deployment.apps/grafana image updated
+
+PS> kubectl -n monitoring annotate deployment/grafana kubernetes.io/change-cause="Actualización a grafana 11.4.0" --overwrite
+deployment.apps/grafana annotated
+
+PS> kubectl -n monitoring rollout status deployment/grafana --timeout=300s
+Waiting for deployment spec update to be observed...
+Waiting for deployment "grafana" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "grafana" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "grafana" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "grafana" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "grafana" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "grafana" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "grafana" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "grafana" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "grafana" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "grafana" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "grafana" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "grafana" rollout to finish: 2 of 3 updated replicas are available...
+Waiting for deployment "grafana" rollout to finish: 2 of 3 updated replicas are available...
+Waiting for deployment "grafana" rollout to finish: 2 of 3 updated replicas are available...
+deployment "grafana" successfully rolled out
+
+PS> kubectl -n monitoring get replicaset -l app=grafana -o wide
+NAME                 DESIRED   CURRENT   READY   AGE     CONTAINERS   IMAGES                   SELECTOR
+grafana-85d64ff56b   0         0         0       9m23s   grafana      grafana/grafana:11.3.0   app=grafana,pod-template-hash=85d64ff56b
+grafana-86d5d89cc7   3         3         3       3m42s   grafana      grafana/grafana:11.4.0   app=grafana,pod-template-hash=86d5d89cc7
+
+PS> kubectl -n monitoring rollout history deployment/grafana
+deployment.apps/grafana 
+REVISION  CHANGE-CAUSE
+1         Despliegue inicial grafana 11.3.0
+2         Actualización a grafana 11.4.0
+
+PS> kubectl -n monitoring describe deployment grafana
+Name:                   grafana
+Namespace:              monitoring
+CreationTimestamp:      Thu, 10 Dec 2026 15:54:27 -0500
+Labels:                 app=grafana
+Annotations:            deployment.kubernetes.io/revision: 2
+                        kubernetes.io/change-cause: Actualización a grafana 11.4.0
+Selector:               app=grafana
+Replicas:               3 desired | 3 updated | 3 total | 3 available | 0 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  1 max unavailable, 1 max surge
+Pod Template:
+  Labels:  app=grafana
+           tier=frontend
+  Containers:
+   grafana:
+    Image:      grafana/grafana:11.4.0
+    Port:       3000/TCP (http)
+    Host Port:  0/TCP (http)
+    Limits:
+      cpu:     500m
+      memory:  512Mi
+    Requests:
+      cpu:      100m
+      memory:   128Mi
+    Liveness:   http-get http://:http/api/health delay=60s timeout=30s period=10s #success=1 #failure=10
+    Readiness:  http-get http://:http/api/health delay=10s timeout=3s period=5s #success=1 #failure=3
+    Environment:
+      GF_SECURITY_ADMIN_USER:                     <set to the key 'admin-user' in secret 'grafana-admin'>      Optional: false
+      GF_SECURITY_ADMIN_PASSWORD:                 <set to the key 'admin-password' in secret 'grafana-admin'>  Optional: false
+      GF_AUTH_ANONYMOUS_ENABLED:                  true
+      GF_AUTH_ANONYMOUS_ORG_ROLE:                 Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH:  /var/lib/grafana/dashboards/demo-replicaset.json
+      GF_ANALYTICS_REPORTING_ENABLED:             false
+      GF_ANALYTICS_CHECK_FOR_UPDATES:             false
+      POD_NAME:                                    (v1:metadata.name)
+    Mounts:
+      /etc/grafana/provisioning/dashboards from dashboard-provider (rw)
+      /etc/grafana/provisioning/datasources from datasources (rw)
+      /var/lib/grafana from data (rw)
+      /var/lib/grafana/dashboards from dashboards (rw)
+  Volumes:
+   datasources:
+    Type:      ConfigMap (a volume populated by a ConfigMap)
+    Name:      grafana-datasources
+    Optional:  false
+   dashboard-provider:
+    Type:      ConfigMap (a volume populated by a ConfigMap)
+    Name:      grafana-dashboard-provider
+    Optional:  false
+   dashboards:
+    Type:      ConfigMap (a volume populated by a ConfigMap)
+    Name:      grafana-dashboards
+    Optional:  false
+   data:
+    Type:          EmptyDir (a temporary directory that shares a pod's lifetime)
+    Medium:        
+    SizeLimit:     <unset>
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Available      True    MinimumReplicasAvailable
+  Progressing    True    NewReplicaSetAvailable
+OldReplicaSets:  grafana-85d64ff56b (0/0 replicas created)
+NewReplicaSet:   grafana-86d5d89cc7 (3/3 replicas created)
+Events:
+  Type    Reason             Age    From                   Message
+  ----    ------             ----   ----                   -------
+  Normal  ScalingReplicaSet  9m24s  deployment-controller  Scaled up replica set grafana-85d64ff56b from 0 to 3
+  Normal  ScalingReplicaSet  4m22s  deployment-controller  Scaled up replica set grafana-85d64ff56b from 3 to 5
+  Normal  ScalingReplicaSet  3m44s  deployment-controller  Scaled down replica set grafana-85d64ff56b from 5 to 3
+  Normal  ScalingReplicaSet  3m43s  deployment-controller  Scaled up replica set grafana-86d5d89cc7 from 0 to 1
+  Normal  ScalingReplicaSet  3m43s  deployment-controller  Scaled down replica set grafana-85d64ff56b from 3 to 2
+  Normal  ScalingReplicaSet  3m42s  deployment-controller  Scaled up replica set grafana-86d5d89cc7 from 1 to 2
+  Normal  ScalingReplicaSet  3m1s   deployment-controller  Scaled down replica set grafana-85d64ff56b from 2 to 1
+  Normal  ScalingReplicaSet  3m1s   deployment-controller  Scaled up replica set grafana-86d5d89cc7 from 2 to 3
+  Normal  ScalingReplicaSet  2m55s  deployment-controller  Scaled down replica set grafana-85d64ff56b from 1 to 0
+

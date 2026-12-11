@@ -1,0 +1,38 @@
+﻿### Escalado: de 3 a 5 réplicas y vuelta a 3
+PS> kubectl -n monitoring scale deployment grafana --replicas=5
+deployment.apps/grafana scaled
+
+PS> kubectl -n monitoring rollout status deployment/grafana --timeout=300s
+Waiting for deployment "grafana" rollout to finish: 3 out of 5 new replicas have been updated...
+Waiting for deployment "grafana" rollout to finish: 3 out of 5 new replicas have been updated...
+Waiting for deployment "grafana" rollout to finish: 3 of 5 updated replicas are available...
+Waiting for deployment "grafana" rollout to finish: 4 of 5 updated replicas are available...
+deployment "grafana" successfully rolled out
+
+PS> kubectl -n monitoring get deployment,replicaset,pods -l app=grafana -o wide
+NAME                      READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                   SELECTOR
+deployment.apps/grafana   5/5     5            5           5m39s   grafana      grafana/grafana:11.3.0   app=grafana
+
+NAME                                 DESIRED   CURRENT   READY   AGE     CONTAINERS   IMAGES                   SELECTOR
+replicaset.apps/grafana-85d64ff56b   5         5         5       5m39s   grafana      grafana/grafana:11.3.0   app=grafana,pod-template-hash=85d64ff56b
+
+NAME                           READY   STATUS    RESTARTS   AGE     IP            NODE                 NOMINATED NODE   READINESS GATES
+pod/grafana-85d64ff56b-7c2jw   1/1     Running   0          3m41s   10.244.1.16   cluster-p2-worker2   <none>           <none>
+pod/grafana-85d64ff56b-nxp9t   1/1     Running   0          37s     10.244.2.20   cluster-p2-worker    <none>           <none>
+pod/grafana-85d64ff56b-s9vn6   1/1     Running   0          5m39s   10.244.1.15   cluster-p2-worker2   <none>           <none>
+pod/grafana-85d64ff56b-tsk9g   1/1     Running   0          5m39s   10.244.2.18   cluster-p2-worker    <none>           <none>
+pod/grafana-85d64ff56b-tzb9v   1/1     Running   0          36s     10.244.2.19   cluster-p2-worker    <none>           <none>
+
+PS> kubectl -n monitoring scale deployment grafana --replicas=3
+deployment.apps/grafana scaled
+
+PS> kubectl -n monitoring rollout status deployment/grafana --timeout=300s
+deployment "grafana" successfully rolled out
+
+PS> kubectl -n monitoring get deployment,replicaset -l app=grafana
+NAME                      READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/grafana   3/3     3            3           5m41s
+
+NAME                                 DESIRED   CURRENT   READY   AGE
+replicaset.apps/grafana-85d64ff56b   3         3         3       5m41s
+

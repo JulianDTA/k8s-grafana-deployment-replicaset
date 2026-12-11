@@ -1,0 +1,22 @@
+# Exposición de Grafana fuera del cluster.
+# El Service balancea entre los Pods con la etiqueta app=grafana, sin importar
+# cuántos haya ni de qué ReplicaSet vengan.
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: monitoring
+  labels:
+    app: grafana
+spec:
+  type: NodePort
+  selector:
+    app: grafana
+  # Cada réplica guarda su sesión de login en su propio disco (emptyDir), así que
+  # fijamos al cliente a un mismo Pod para que no pierda la sesión.
+  sessionAffinity: ClientIP
+  ports:
+    - name: http
+      port: 80            # puerto dentro del cluster (grafana.monitoring.svc)
+      targetPort: http    # puerto 3000 del contenedor
+      nodePort: 30300     # puerto en cada nodo -> http://localhost:30300

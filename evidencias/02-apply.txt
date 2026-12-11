@@ -1,0 +1,14 @@
+﻿### Aplicar manifiestos (Namespace, Secret, ConfigMaps, Deployment, Service)
+PS> kubectl apply -f k8s/
+namespace/monitoring created
+secret/grafana-admin created
+configmap/grafana-datasources created
+configmap/grafana-dashboard-provider created
+configmap/grafana-dashboards created
+deployment.apps/grafana created
+service/grafana created
+
+PS> kubectl -n monitoring rollout status deployment/grafana --timeout=300s
+Waiting for deployment "grafana" rollout to finish: 0 of 3 updated replicas are available...
+deployment "grafana" successfully rolled out
+
